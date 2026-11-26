@@ -4,7 +4,9 @@
 # Vor jeder Veröffentlichung werden die Spielergebnisse von fussball.de geladen
 # (tools/fetch-results.mjs → data/results.json + data/logos/). Damit die Ergebnisse
 # aktuell sind, läuft der Workflow zusätzlich zeitgesteuert – am Wochenende und
-# Montag häufiger. Sofort aktualisieren: Actions → GitHub Pages → Run workflow.
+# Montag häufiger. GitHub startet zeitgesteuerte Läufe oft verspätet oder lässt
+# einzelne aus, deshalb gibt es auch unter der Woche mehrere Zeitpunkte.
+# Sofort aktualisieren: Actions → GitHub Pages → Run workflow.
 name: GitHub Pages
 
 on:
@@ -13,7 +15,7 @@ on:
   workflow_dispatch:
   schedule:
     # Zeiten in UTC (deutsche Zeit = UTC+1 im Winter, UTC+2 im Sommer)
-    - cron: '20 4 * * 2-5'          # Di–Fr: einmal morgens
+    - cron: '20 4,10,16 * * 2-5'    # Di–Fr: morgens, mittags, abends
     - cron: '20 11-21/2 * * 6,0'    # Sa+So: alle 2 Stunden ab Mittag
     - cron: '50 5-20 * * 1'         # Montag: stündlich (Post-Tag)
 
@@ -40,8 +42,21 @@ jobs:
       - name: Ergebnisse von fussball.de laden
         run: node tools/fetch-results.mjs
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: '.'
-      - id: deployment
+      # GitHub findet das gerade hochgeladene Artefakt gelegentlich nicht sofort
+      # („No artifacts named github-pages were found“) – dann kurz warten und
+      # noch einmal veröffentlichen.
+      - id: deploy_first
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Kurz warten vor zweitem Versuch
+        if: steps.deploy_first.outcome == 'failure'
+        run: sleep 60
+      - id: deploy_retry
+        if: steps.deploy_first.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+      - id: deployment
+        name: Seiten-URL
+        run: echo "page_url=${{ steps.deploy_first.outputs.page_url || steps.deploy_retry.outputs.page_url }}" >> "$GITHUB_OUTPUT"
