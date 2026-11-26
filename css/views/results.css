@@ -109,3 +109,17 @@
   .rs-layouts { gap: 6px; }
   .rs-layout { padding: 4px; }
 }
+
+/* Fußzeile mit Würfel */
+.rs-dice-row { display: flex; gap: 8px; align-items: stretch; }
+.rs-dice-row input { flex: 1; min-width: 0; }
+.rs-dice {
+  flex: none; width: 44px; display: grid; place-items: center; padding: 0;
+  border: 0; border-radius: 10px; background: none; color: var(--green); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rs-dice:hover { color: var(--green-dark); }
+.rs-dice:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.rs-dice.is-rolling svg { animation: rs-roll .45s ease-out; }
+@keyframes rs-roll { from { transform: rotate(-200deg) scale(.7); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rs-dice.is-rolling svg { animation: none; } }

@@ -31,7 +31,15 @@ const DEFAULTS = {
   title: 'Ergebnisse', footer: FOOTER_DEFAULT,
   // Vorschau: eigene Werte (p…)
   pPeriod: 'weekend', pFrom: '', pTo: '',
-  pTitle: KINDS.preview.title, pFooter: 'Kommt vorbei und feuert uns an!',
+  pTitle: KINDS.preview.title, pFooter: FOOTER_DEFAULT,
+};
+
+// Würfel neben „Fußzeile“: passende Texte je nach Art – bei Ergebnissen nach Ausgang
+const FOOTER_IDEAS = {
+  win: ['Stark gespielt, Liegau!', 'Was für ein Wochenende!', 'Weiter so – wir sind stolz auf euch!', 'Siege feiert man gemeinsam!', 'Liegau ist in Form!'],
+  mixed: [FOOTER_DEFAULT, 'Danke an alle Spieler, Trainer und Fans!', 'Gemeinsam sind wir Liegau!', 'Ein Verein. Eine Familie.', 'Danke für eure Unterstützung!', 'Jedes Spiel macht uns besser!'],
+  loss: ['Kopf hoch – nächstes Mal holen wir sie!', 'Aufstehen, weitermachen!', 'Gemeinsam kommen wir zurück!', 'Danke an alle, die dabei waren!', FOOTER_DEFAULT],
+  preview: ['Kommt vorbei und feuert uns an!', 'Wir zählen auf eure Unterstützung!', 'Auf geht\'s, Liegau!', 'Wir sehen uns am Platz!', 'Seid laut, seid dabei!', 'Gemeinsam sind wir Liegau!', FOOTER_DEFAULT],
 };
 
 let S = null;
@@ -93,7 +101,14 @@ function template(st) {
       </div>
       <div class="row">
         <label class="field"><span>Überschrift</span><input type="text" data-in="title" maxlength="24" autocomplete="off"></label>
-        <label class="field"><span>Fußzeile</span><input type="text" data-in="footer" maxlength="60" placeholder="leer = keine" autocomplete="off"></label>
+        <div class="field"><span id="rs-footer-l">Fußzeile</span>
+          <div class="rs-dice-row">
+            <input type="text" aria-labelledby="rs-footer-l" data-in="footer" maxlength="60" placeholder="leer = keine" autocomplete="off">
+            <button type="button" class="rs-dice" data-act="dice" title="Neuen Text würfeln" aria-label="Neuen Fußzeilen-Text würfeln">
+              <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M16 3 28 9.5 16 16 4 9.5Z" fill="currentColor" opacity=".35"/><path d="M4 9.5 16 16v13L4 22.5Z" fill="currentColor" opacity=".7"/><path d="M28 9.5 16 16v13l12-6.5Z" fill="currentColor"/><path d="M16 3 28 9.5v13L16 29 4 22.5v-13Z M4 9.5 16 16 28 9.5 M16 16v13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="16" cy="9.5" rx="2" ry="1.1" fill="#fff"/><circle cx="7.6" cy="13.4" r="1.3" fill="#fff"/><circle cx="12.4" cy="23.8" r="1.3" fill="#fff"/><circle cx="10" cy="18.6" r="1.3" fill="#fff"/><circle cx="19.6" cy="17.6" r="1.3" fill="#fff"/><circle cx="24.4" cy="15" r="1.3" fill="#fff"/><circle cx="19.6" cy="24.8" r="1.3" fill="#fff"/><circle cx="24.4" cy="22.2" r="1.3" fill="#fff"/></svg>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -323,6 +338,28 @@ function loadTeamLogos() {
   }
 }
 
+/** Würfel: zufälliger, zum Wochenende passender Fußzeilen-Text (nie zweimal derselbe hintereinander). */
+function rollFooter() {
+  const st = S.settings;
+  let pool = FOOTER_IDEAS.preview;
+  if (!isPv()) {
+    const oc = selectedMatches().map(outcome).filter(Boolean);
+    const wins = oc.filter(o => o === 'win').length, losses = oc.filter(o => o === 'loss').length;
+    pool = !oc.length ? FOOTER_IDEAS.mixed
+      : wins > losses && wins >= oc.length / 2 ? [...FOOTER_IDEAS.win, ...FOOTER_IDEAS.mixed.slice(0, 2)]
+      : losses > wins ? FOOTER_IDEAS.loss
+      : FOOTER_IDEAS.mixed;
+  }
+  const cur = st[K('footer')].trim();
+  const choices = pool.filter(t => t !== cur);
+  st[K('footer')] = choices[Math.floor(Math.random() * choices.length)];
+  saveSettings();
+  S.$('[data-in="footer"]').value = st[K('footer')];
+  const dice = S.$('.rs-dice');
+  dice.classList.remove('is-rolling'); void dice.offsetWidth; dice.classList.add('is-rolling');
+  redraw();
+}
+
 // ---------- Zeichnen ----------
 function sceneFor(fmt, layout = S.settings.mode === 'highlight' ? 'highlight' : S.settings.layout) {
   const matches = selectedMatches();
@@ -420,6 +457,7 @@ function bind() {
     else if (act === 'photo') S.$('.rs-file').click();
     else if (act === 'nophoto') setPhoto(null);
     else if (act === 'export') doExport();
+    else if (act === 'dice') rollFooter();
     else if (act && t.dataset.result != null) resultAction(t);
   });
 
