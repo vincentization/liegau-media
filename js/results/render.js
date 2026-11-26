@@ -359,6 +359,21 @@ function boardBackground(ctx, scene, W, H, s) {
   }
 }
 
+/** Reiterbreite „Anzeigetafel“: längster Mannschafts- bzw. Datumstext + Innenabstand. */
+function boardTagWidth(ctx, scene, h, w) {
+  const s = scene.s;
+  const pad = h * SLANT * 0.55 + 18 * s + 22 * s;
+  let tw = 0;
+  for (const m of scene.matches) {
+    setFont(ctx, 700, h * 0.27, { italic: true });
+    tw = Math.max(tw, ctx.measureText(teamLabel(m).toUpperCase()).width);
+    setFont(ctx, 600, Math.min(h * 0.27 * 0.75, h * 0.19), { track: 0.06 });
+    tw = Math.max(tw, ctx.measureText(`${weekday(m.date)} ${shortDate(m.date)}`.toUpperCase()).width);
+  }
+  spacing(ctx, 0);
+  return Math.min(tw + pad, 290 * s, w * 0.3);
+}
+
 function drawBoardRow(ctx, scene, m, x, y, w, h, compact, hl) {
   const s = scene.s;
   const oc = outcome(m);
@@ -387,7 +402,8 @@ function drawBoardRow(ctx, scene, m, x, y, w, h, compact, hl) {
   const date = `${weekday(m.date)} ${shortDate(m.date)}`.toUpperCase();
   if (!compact) {
     // Reiter links: Mannschaft + Datum
-    const tagW = Math.min(290 * s, w * 0.3);
+    // Breite nach dem längsten Reiter aller Zeilen – alle gleich breit, ohne Leerraum
+    const tagW = boardTagWidth(ctx, scene, h, w);
     ctx.fillStyle = hl ? INK : COLORS.green;
     slantRect(ctx, x, y, tagW, h); ctx.fill();
     const tx = x + h * SLANT * 0.55 + 18 * s, tw = tagW - h * SLANT * 0.4 - 30 * s;
@@ -397,7 +413,7 @@ function drawBoardRow(ctx, scene, m, x, y, w, h, compact, hl) {
     ctx.fillStyle = hl ? 'rgba(118,204,48,.8)' : 'rgba(255,255,255,.75)';
     setFont(ctx, 600, Math.min(ls * 0.75, h * 0.19), { track: 0.06 });
     ctx.fillText(date, tx - h * 0.2 * SLANT, y + h * 0.47 + h * 0.3);
-    nx = x + tagW + 20 * s;
+    nx = x + tagW + h * SLANT + 26 * s; // rechte Reiterkante ist oben um h·SLANT versetzt
   } else {
     nx = x + P + 6 * s;
   }
