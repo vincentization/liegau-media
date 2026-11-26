@@ -9,7 +9,7 @@ import { exportImage } from '../create/export.js';
 import {
   loadResults, mergeMatches, getEdits, setEdit, saveManual, deleteManual, newManualMatch,
   lastWeekend, lastDays, comingWeekend, nextDays, inRange, dateLabel, scoreText, isPlayed, outcome, OUTCOME_LABEL, teamLabel,
-  shortDate, weekday, logoUrl, isoDate, upcomingMatches, kickoffText, isCancelled, venueShort,
+  shortDate, weekday, logoUrl, isoDate, upcomingMatches, kickoffText, isCancelled, venueShort, nextUpdate,
 } from '../results/data.js';
 import { LAYOUTS, RESULT_FORMATS, drawResults, defaultHeadline } from '../results/render.js';
 
@@ -245,7 +245,17 @@ function renderStatus() {
   out.classList.toggle('is-error', !!error);
   out.innerHTML = error
     ? `⚠︎ Ergebnisse konnten nicht geladen werden (${esc(error)}). Spiele lassen sich unten manuell eintragen. <a href="${CLUB_PAGE}" target="_blank" rel="noopener">fussball.de öffnen</a>`
-    : `Stand fussball.de: <b>${esc(stand || '–')}</b> · <a href="${CLUB_PAGE}" target="_blank" rel="noopener">Vereinsseite</a>`;
+    : `Stand fussball.de: <b>${esc(stand || '–')}</b> · Nächste Aktualisierung: <b>${esc(nextUpdateText(generatedAt))}</b> · <a href="${CLUB_PAGE}" target="_blank" rel="noopener">Vereinsseite</a>`;
+}
+
+/** „heute 19:20“, „morgen 07:20“ – oder „in Kürze“, wenn der geplante Lauf überfällig ist. */
+function nextUpdateText(generatedAt, now = new Date()) {
+  const { at, overdue } = nextUpdate(generatedAt, now);
+  if (overdue) return 'in Kürze';
+  const time = at.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const dayDiff = Math.round((new Date(at).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 864e5);
+  const day = dayDiff === 0 ? 'heute' : dayDiff === 1 ? 'morgen' : at.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+  return `${day} ${time}`;
 }
 
 function matchRow(m) {

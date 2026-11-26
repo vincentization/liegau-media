@@ -26,6 +26,32 @@ export async function loadResults() {
   }
 }
 
+/**
+ * Zeitplan des Workflows (.github/workflows/pages.yml, cron „20 6,18 * * *“) in UTC.
+ * Bei Änderungen beide Stellen anpassen!
+ */
+export const UPDATE_SCHEDULE_UTC = [[6, 20], [18, 20]];
+
+/**
+ * Nächste planmäßige Aktualisierung nach `now`. Liegt der letzte geplante Lauf
+ * schon zurück, die Daten sind aber älter (GitHub startet Läufe manchmal
+ * verspätet), gilt die Aktualisierung als überfällig: { at, overdue: true }.
+ */
+export function nextUpdate(generatedAt, now = new Date()) {
+  const slots = [];
+  for (let day = -1; day <= 1; day++) {
+    for (const [h, m] of UPDATE_SCHEDULE_UTC) {
+      slots.push(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + day, h, m)));
+    }
+  }
+  slots.sort((a, b) => a - b);
+  const next = slots.find(t => t > now);
+  const last = slots.filter(t => t <= now).pop();
+  const stand = generatedAt ? new Date(generatedAt) : null;
+  if (last && stand && stand < last) return { at: last, overdue: true };
+  return { at: next, overdue: false };
+}
+
 const readJson = (key, fb) => { try { return JSON.parse(localStorage.getItem(key) || 'null') ?? fb; } catch { return fb; } };
 const writeJson = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* voll/privat */ } };
 

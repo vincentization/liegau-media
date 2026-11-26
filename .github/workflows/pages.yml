@@ -3,9 +3,10 @@
 #
 # Vor jeder Veröffentlichung werden die Spielergebnisse von fussball.de geladen
 # (tools/fetch-results.mjs → data/results.json + data/logos/). Damit die Ergebnisse
-# aktuell sind, läuft der Workflow zusätzlich zeitgesteuert – am Wochenende und
-# Montag häufiger. GitHub startet zeitgesteuerte Läufe oft verspätet oder lässt
-# einzelne aus, deshalb gibt es auch unter der Woche mehrere Zeitpunkte.
+# aktuell sind, läuft der Workflow zusätzlich zeitgesteuert – jeden Tag zweimal.
+# GitHub startet zeitgesteuerte Läufe manchmal verspätet oder lässt einzelne aus.
+# Die Zeiten stehen auch in js/results/data.js (UPDATE_SCHEDULE_UTC) – dort
+# zeigt die App die nächste Aktualisierung an. Beide Stellen gemeinsam ändern!
 # Sofort aktualisieren: Actions → GitHub Pages → Run workflow.
 name: GitHub Pages
 
@@ -15,9 +16,7 @@ on:
   workflow_dispatch:
   schedule:
     # Zeiten in UTC (deutsche Zeit = UTC+1 im Winter, UTC+2 im Sommer)
-    - cron: '20 4,10,16 * * 2-5'    # Di–Fr: morgens, mittags, abends
-    - cron: '20 11-21/2 * * 6,0'    # Sa+So: alle 2 Stunden ab Mittag
-    - cron: '50 5-20 * * 1'         # Montag: stündlich (Post-Tag)
+    - cron: '20 6,18 * * *'         # täglich 07:20 + 19:20 (Sommer: 08:20 + 20:20)
 
 permissions:
   contents: read
